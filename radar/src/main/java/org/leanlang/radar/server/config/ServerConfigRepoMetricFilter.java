@@ -20,4 +20,7 @@ public final class ServerConfigRepoMetricFilter {
 
     public @Nullable Float reduceAbsoluteLimitsSmall;
     public @Nullable Float reduceAbsoluteLimitsMedium;
+
+    public @Nullable Float reduceDeltaPercentLimitsSmall;
+    public @Nullable Float reduceDeltaPercentLimitsMedium;
 }

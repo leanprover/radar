@@ -103,6 +103,32 @@ public record MetricComparer(
         return significance;
     }
 
+    private MetricComparisonSignificance reduceDeltaPercentLimits(
+            float vFirst, float vSecond, MetricComparisonSignificance significance, JsonMessageBuilder message) {
+
+        Float smallLimit = metricFilter.reduceDeltaPercentLimitsSmall;
+        Float mediumLimit = metricFilter.reduceDeltaPercentLimitsMedium;
+        if (smallLimit == null && mediumLimit == null) return significance;
+
+        if (vFirst == 0) return significance;
+        float deltaPercentAbs = Math.abs((vSecond - vFirst) / vFirst * 100);
+
+        boolean shouldBeSmall = smallLimit != null && deltaPercentAbs < smallLimit;
+        boolean shouldBeMedium = mediumLimit != null && deltaPercentAbs < mediumLimit;
+
+        if (shouldBeSmall && significance.compareTo(MetricComparisonSignificance.SMALL) > 0) {
+            message.addText(" (reduced significance based on relative threshold)");
+            return MetricComparisonSignificance.SMALL;
+        }
+
+        if (shouldBeMedium && significance.compareTo(MetricComparisonSignificance.MEDIUM) > 0) {
+            message.addText(" (reduced significance based on relative threshold)");
+            return MetricComparisonSignificance.MEDIUM;
+        }
+
+        return significance;
+    }
+
     private Optional<MetricComparison> compare() {
         JsonMetricComparison comparison = metricComparisons.get(metricInfo.name());
         if (comparison == null) return Optional.empty();
@@ -119,6 +145,7 @@ public record MetricComparer(
         MetricComparisonSignificance significance = MetricComparisonSignificance.maxNullable(sigDelta, sigQuantile);
         if (significance != null) significance = reduceExpectedDirection(vFirst, vSecond, significance, message);
         if (significance != null) significance = reduceAbsoluteLimits(vFirst, vSecond, significance, message);
+        if (significance != null) significance = reduceDeltaPercentLimits(vFirst, vSecond, significance, message);
 
         if (significance == null) return Optional.empty();
         return Optional.of(new MetricComparison(significance, message));

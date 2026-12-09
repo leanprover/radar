@@ -69,6 +69,8 @@ class MetricFilterConfig:
     reduce_expected_direction_factor: float | None = None
     reduce_absolute_limits_small: float | None = None
     reduce_absolute_limits_medium: float | None = None
+    reduce_delta_percent_limits_small: float | None = None
+    reduce_delta_percent_limits_medium: float | None = None
 
 
 @dataclass
@@ -103,6 +105,12 @@ def load_repo_config(config_path: Path, repo_name: str) -> RepoConfig:
                 reduce_expected_direction_factor=m.get("reduceExpectedDirectionFactor"),
                 reduce_absolute_limits_small=m.get("reduceAbsoluteLimitsSmall"),
                 reduce_absolute_limits_medium=m.get("reduceAbsoluteLimitsMedium"),
+                reduce_delta_percent_limits_small=m.get(
+                    "reduceDeltaPercentLimitsSmall"
+                ),
+                reduce_delta_percent_limits_medium=m.get(
+                    "reduceDeltaPercentLimitsMedium"
+                ),
             )
             filters.append(f)
 
@@ -278,6 +286,33 @@ class MetricComparer:
             return 1
         return importance
 
+    def reduce_delta_percent_limits(
+        self,
+        v_first: float,
+        v_second: float,
+        importance: int,
+        notes: list[str],
+    ) -> int:
+        if v_first == 0:
+            return importance
+        delta_percent = abs((v_second - v_first) / v_first * 100)
+
+        if (
+            self.f.reduce_delta_percent_limits_small is not None
+            and delta_percent < self.f.reduce_delta_percent_limits_small
+            and importance > 0
+        ):
+            notes.append(f"{importance}→0, small relative change")
+            return 0
+        if (
+            self.f.reduce_delta_percent_limits_medium is not None
+            and delta_percent < self.f.reduce_delta_percent_limits_medium
+            and importance > 1
+        ):
+            notes.append(f"{importance}→1, medium relative change")
+            return 1
+        return importance
+
     def compare(self) -> MetricSignificance | None:
         v_first, v_second = self.ctx.values(self.metric)
         if v_first is None or v_second is None:
@@ -300,6 +335,9 @@ class MetricComparer:
             v_first, v_second, importance, notes
         )
         importance = self.reduce_absolute_limits(v_first, v_second, importance, notes)
+        importance = self.reduce_delta_percent_limits(
+            v_first, v_second, importance, notes
+        )
 
         return MetricSignificance(self.metric, importance, notes)
 
