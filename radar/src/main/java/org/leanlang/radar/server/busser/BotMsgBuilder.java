@@ -15,8 +15,12 @@ public record BotMsgBuilder(RadarLinker radarLinker, String repo, String chash) 
     public static final String EMOJI_BAD = "\uD83D\uDFE5";
 
     public void formatBody(StringBuilder sb, JsonCommitComparison comparison) {
+        formatBody(sb, comparison, true);
+    }
+
+    public void formatBody(StringBuilder sb, JsonCommitComparison comparison, boolean showNewMetrics) {
         formatMessageSection(sb, null, comparison.notes());
-        formatMessageSection(sb, "New metrics", comparison.newMetrics());
+        if (showNewMetrics) formatMessageSection(sb, "New metrics", comparison.newMetrics());
         formatMessageSection(sb, "Large changes", comparison.largeChanges());
         formatMessageSection(sb, "Medium changes", comparison.mediumChanges());
         formatMessageSection(sb, "Small changes", comparison.smallChanges());

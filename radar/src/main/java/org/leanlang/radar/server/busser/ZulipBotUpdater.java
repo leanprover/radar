@@ -116,7 +116,7 @@ public record ZulipBotUpdater(
         sb.append("**");
 
         formatWarnings(sb, comparison);
-        new BotMsgBuilder(radarLinker, repo.name(), childChash).formatBody(sb, comparison);
+        new BotMsgBuilder(radarLinker, repo.name(), childChash).formatBody(sb, comparison, false);
 
         return sb.toString();
     }
